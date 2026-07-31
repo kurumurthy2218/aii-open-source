@@ -1,0 +1,44 @@
+index.html
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Open Source Talking Avatar</title>
+</head>
+<body>
+  <h1>Generate Talking Avatar</h1>
+  <textarea id="speechText" placeholder="Enter text"></textarea><br>
+  <input type="file" id="avatarUpload" accept="image/*"><br>
+  <button onclick="generateTalkingAvatar()">Generate</button>
+  <div id="output"></div>
+
+  <script>
+    async function generateTalkingAvatar() {
+      const fileInput = document.getElementById('avatarUpload');
+      const text = document.getElementById('speechText').value;
+
+      if (!fileInput.files.length || !text) {
+        alert("Please select an image and enter text.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("image", fileInput.files[0]);
+      formData.append("text", text);
+
+      const response = await fetch("/talking_avatar", {
+        method: "POST",
+        body: formData
+      });
+
+      const result = await response.json();
+      document.getElementById('output').innerHTML = `
+        <p>${result.message}</p>
+        <video controls width="400">
+          <source src="${result.output}" type="video/mp4">
+        </video>
+      `;
+    }
+  </script>
+</body>
+</html>
