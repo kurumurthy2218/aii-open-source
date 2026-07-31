@@ -1,0 +1,35 @@
+app,py
+from fastapi import FastAPI, UploadFile, File, Form
+from fastapi.responses import JSONResponse
+import subprocess, os
+from TTS.api import TTS
+
+app = FastAPI()
+
+# Load Coqui TTS model
+tts = TTS("tts_models/en/ljspeech/tacotron2-DDC", progress_bar=False, gpu=False)
+
+@app.post("/talking_avatar")
+async def talking_avatar(image: UploadFile = File(...), text: str = Form(...)):
+    os.makedirs("uploads", exist_ok=True)
+    os.makedirs("outputs", exist_ok=True)
+
+    # Save avatar image
+    image_path = f"uploads/{image.filename}"
+    with open(image_path, "wb") as f:
+        f.write(await image.read())
+
+    # Generate speech audio
+    audio_path = "outputs/speech.wav"
+    tts.tts_to_file(text=text, file_path=audio_path)
+
+    # Run SadTalker inference
+    output_path = f"outputs/talking_{image.filename}.mp4"
+    subprocess.run([
+        "python", "SadTalker/inference.py",
+        "--driven_audio", audio_path,
+        "--source_image", image_path,
+        "--result_dir", "outputs"
+    ])
+
+    return JSONResponse({"message": "Talking avatar generated", "output": output_path})
